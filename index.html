@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>「買唔買好？」終極量子決策儀</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti for victory effect -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts for elegant sans serif -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans JP', 'Noto Sans TC', sans-serif;
+            background-color: #faf9f5;
+            /* Subtly textured soft warm background simulating Japanese washi paper feel */
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(209, 82, 65, 0.05) 0%, transparent 60%),
+                radial-gradient(circle at 100% 100%, rgba(230, 228, 220, 0.5) 0%, transparent 40%);
+        }
+        .japanese-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid #d7d5ca;
+            box-shadow: 0 16px 48px rgba(100, 95, 80, 0.12);
+        }
+        .btn-runaway {
+            transition: transform 0.12s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s ease;
+        }
+        /* Elegant smooth Japanese fade transition */
+        .fade-in {
+            animation: jpFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes jpFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-stone-950 min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-red-200 selection:text-red-900">
+
+    <!-- Minimal Japanese Header -->
+    <header class="w-full text-center py-10 z-10">
+        <div class="container mx-auto px-6">
+            <span class="text-xs uppercase tracking-[0.25em] text-[#d15241] font-black bg-[#d15241]/10 border-2 border-[#d15241]/30 px-5 py-2 rounded-full">
+                意志の決定 · QUANTUM ENGINE v2.5
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container mx-auto px-6 max-w-lg flex-grow flex items-center justify-center z-10">
+        
+        <!-- Center Interactive Card (Zen minimalist white card with strong dark contrasts) -->
+        <div id="decision-card" class="japanese-card w-full rounded-3xl p-8 md:p-10 relative overflow-hidden fade-in min-h-[420px] flex flex-col justify-between">
+            
+            <!-- Dynamic Step Content -->
+            <div id="step-container" class="flex-grow flex flex-col justify-center">
+                <!-- Content will be injected here via JS -->
+            </div>
+
+            <!-- Global Actions Block (Includes Runaway button) -->
+            <div id="footer-actions" class="mt-10 pt-6 border-t-2 border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <!-- Sarcastic advice text formatted elegantly -->
+                <p id="sub-hint" class="text-sm text-stone-800 font-bold transition-all duration-300 italic">正在量子評估最佳路徑...</p>
+                
+                <!-- Runaway Button in Japanese Minimalist style -->
+                <button id="btn-dont-buy" class="btn-runaway px-6 py-3 bg-stone-100 hover:bg-stone-200 text-stone-900 text-sm font-bold rounded-xl border-2 border-stone-400 shadow-md select-none cursor-default whitespace-nowrap">
+                    唔買
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Invisible boundaries for the runaway button to fly in -->
+    <div id="flight-zone" class="fixed inset-0 pointer-events-none z-50"></div>
+
+    <!-- Minimal Japanese Footer -->
+    <footer class="w-full text-center py-10 text-xs tracking-wider text-stone-600 font-medium z-10">
+        <div class="container mx-auto px-6">
+            <p>本儀器遵循和風物慾消解法則 · 物を所有することは、愛を所有すること</p>
+        </div>
+    </footer>
+
+    <!-- Audio & UI Logic -->
+    <script>
+        // Audio Synthesizer for Elegant Minimalist "Popping" and "Chiming" Sounds
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playHapticPop() {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(550, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.06);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.06);
+            } catch (e) {}
+        }
+
+        function playSoftSuccess() {
+            try {
+                const now = audioCtx.currentTime;
+                // Note 1 - Pure high bell sound
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.frequency.setValueAtTime(659.25, now); // E5
+                gain1.gain.setValueAtTime(0.04, now);
+                gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+                osc1.connect(gain1); gain1.connect(audioCtx.destination);
+                osc1.start(); osc1.stop(now + 0.25);
+
+                // Note 2 - Harmonious second bell
+                setTimeout(() => {
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.frequency.setValueAtTime(880.00, audioCtx.currentTime); // A5
+                    gain2.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+                    osc2.connect(gain2); gain2.connect(audioCtx.destination);
+                    osc2.start(); osc2.stop(audioCtx.currentTime + 0.35);
+                }, 100);
+            } catch (e) {}
+        }
+
+        // Decision Tree State
+        let state = {
+            step: 'input', // 'input', 'question', 'result'
+            nodeId: 'start',
+            itemName: '',
+            itemPrice: ''
+        };
+
+        // Highly branched decision tree funneling always to "buy" with absolutely NO instant single-click result bugs!
+        const decisionTree = {
+            // ==========================================
+            // BRANCH 1: EXPENSIVE VS DUPLICATES (Classic)
+            // ==========================================
+            start: {
+                question: "「\${itemName}」個金額好似好貴？💸",
+                desc: "摸下良心，\${itemPrice} 對你嚟講係咪一筆驚天巨款？",
+                options: [
+                    { text: "係，貴到要諗足幾日，甚至諗幾個月", next: 'bankrupt_check' },
+                    { text: "唔貴，平到好似落街買棵菜、飲杯茶咁", next: 'duplicate_check' }
+                ]
+            },
+            bankrupt_check: {
+                question: "老實講，買咗會唔會即刻破產？📉",
+                desc: "一撳畀錢，你下半生係咪就要立刻宣告破產、瞓天橋底？",
+                options: [
+                    { text: "會，即時破產，準備去瞓街！", next: 'bankrupt_yes' },
+                    { text: "唔會，但下半個月要餐餐食麵包度日", next: 'bread_survival_check' }
+                ]
+            },
+            bankrupt_yes: {
+                question: "既然買咗會破產，咁你怕唔怕先？😈",
+                desc: "瞓天橋底、被銀行催收債務，呢啲挑戰你頂唔頂得順？",
+                options: [
+                    { text: "驚，我唔想瞓街，我想做個正常人", next: 'money_check_node' },
+                    { text: "驚咩？大不了一條好漢！有買趁口！", next: 'buy', reason: "有破產嘅覺悟去買心頭好，你簡直係消費主義嘅殉道者！用破產去換取無價嘅極致快樂，值！買！" }
+                ]
+            },
+            bread_survival_check: {
+                question: "餐餐食麵包，你身體定力夠唔夠？🍞",
+                desc: "餐餐白麵包加白開水，隨時營養不良，你頂得順？",
+                options: [
+                    { text: "頂得順，我當自己係進行極簡排毒！", next: 'money_check_node' },
+                    { text: "頂唔順，我驚我中途會餓死...", next: 'job_check' }
+                ]
+            },
+            duplicate_check: {
+                question: "屋企已經有好多相同嘅物品？🏠",
+                desc: "睇下你間房，係咪已經塞滿晒類似甚至一模一樣嘅嘢？",
+                options: [
+                    { text: "係，其實已經有一堆差唔多嘅嘢...", next: 'duplicate_yes' },
+                    { text: "冇，呢件產品絕對係世上獨一無二", next: 'uniqueness_proof' }
+                ]
+            },
+            uniqueness_proof: {
+                question: "獨一無二？你係咪俾宣傳字眼洗咗腦？🌀",
+                desc: "世上咁多工廠，真係無其他平替品？",
+                options: [
+                    { text: "真係無，個設計同細節好特別！", next: 'money_check_node' },
+                    { text: "好啦，其實好似都係差唔多...", next: 'duplicate_yes' }
+                ]
+            },
+            duplicate_yes: {
+                question: "既然有咁多同類物資，呢件有咩特別？✨",
+                desc: "唔好話畀我聽一模一樣，否則你買返嚟做乜？",
+                options: [
+                    { text: "純粹想買多件收集 / 備用", next: 'buy', reason: "「重複」先代表真愛！買多一件備用，係對呢樣寶物最高規格嘅崇拜與敬意。買！" },
+                    { text: "雖然好似，但呢件顏色/細節有少少唔同！", next: 'buy', reason: "細節決定成敗！少少唔同就代表截然不同嘅新靈魂，唔買你就唔配做完美主義者。買！" }
+                ]
+            },
+
+            // ==========================================
+            // BRANCH 2: LIMITED / FOMO CHECK
+            // ==========================================
+            limited_check: {
+                question: "「\${itemName}」係咪限時限量、或者大減價？⏳",
+                desc: "有無標註「限量發售」、「聯名限定」或者「最後今日2折」？",
+                options: [
+                    { text: "係！真係限定/有折扣，錯過就無！", next: 'fomo_fear' },
+                    { text: "唔係，長賣長有，隨時買都得", next: 'future_upgrade_check' }
+                ]
+            },
+            fomo_fear: {
+                question: "如果今日唔買，你會唔會後悔一世？💔",
+                desc: "想像下聽日一睇，已經變返原價或者宣告絕版...",
+                options: [
+                    { text: "實會！我今晚一定會眼光光訓唔著", next: 'regret_analysis' },
+                    { text: "好似又唔會好後悔...", next: 'money_check_node' }
+                ]
+            },
+            regret_analysis: {
+                question: "後悔一世喎！你人生有幾多個一世可以用嚟後悔？⏳",
+                desc: "用區區 \${itemPrice} 去消滅一個會跟隨你一世嘅後悔，你覺得抵唔抵？",
+                options: [
+                    { text: "超抵！直頭係平到笑！", next: 'buy', reason: "折扣即係賺！你唔係用多咗錢，而係幫自己賺返個差價！唔買等同將錢倒落海，買！" },
+                    { text: "都係再考慮下先...", next: 'money_check_node' }
+                ]
+            },
+            future_upgrade_check: {
+                question: "咁佢遲啲會唔會出升級版或者新配色？🎨",
+                desc: "電子產品、鞋包衣服之類，好多時好快會有新一代。",
+                options: [
+                    { text: "會，可能好快又有新野出", next: 'first_gen_advantage' },
+                    { text: "唔會，呢件就係最終神作", next: 'final_masterpiece' }
+                ]
+            },
+            first_gen_advantage: {
+                question: "買第一代係為咗幫廠商 debug 㗎嘛？🐛",
+                desc: "你甘心做白老鼠？定係你想做帶領潮流嘅先鋒？",
+                options: [
+                    { text: "我做先鋒！早買早享受！", next: 'buy', reason: "早買早享受！依家先買咗第一代爽吓，到時出新版再買多件，你就可以獲得雙倍快樂！買！" },
+                    { text: "咁我等下一代先...", next: 'wait_regret_check' }
+                ]
+            },
+            wait_regret_check: {
+                question: "等？等下等下你就老啦！老咗玩得心安理得？🧓",
+                desc: "人生有幾多個十年？你仲有青春去等？",
+                options: [
+                    { text: "唔等！依家就要玩！", next: 'money_check_node' },
+                    { text: "我都係等下先...", next: 'money_check_node' }
+                ]
+            },
+            final_masterpiece: {
+                question: "既然係最終神作，錯過咗仲買得返？🏆",
+                desc: "最終神作代表此生無憾，你真係唔想要？",
+                options: [
+                    { text: "真係想！我想擁有呢個經典！", next: 'buy', reason: "既然係最終神作，即係永恆嘅經典！錯過咗呢件經典，你下半生都要活喺遺憾中，買！" },
+                    { text: "其實無咁神...", next: 'money_check_node' }
+                ]
+            },
+
+            // ==========================================
+            // BRANCH 3: EMOTION / THERAPY CHECK
+            // ==========================================
+            emotion_check: {
+                question: "你今日心情點？或者依家係咪深夜？🌙",
+                desc: "深夜特別容易感情用事，或者你今日返工返到成隻狗咁？",
+                options: [
+                    { text: "好攰/好心煩/依家係深夜 Emo 時段", next: 'therapy_worth' },
+                    { text: "好爽/好興奮/個人好正常", next: 'celebration_check' }
+                ]
+            },
+            therapy_worth: {
+                question: "你同唔同意「買嘢平過睇心理醫生」？🏥",
+                desc: "睇一次心靈治療幾千蚊，仲要排期預約。",
+                options: [
+                    { text: "同意！買完個人真係會開心好多", next: 'happiness_efficiency' },
+                    { text: "唔同意，我覺得理性更緊要", next: 'money_check_node' }
+                ]
+            },
+            happiness_efficiency: {
+                question: "多巴胺瞬間飆升！你覺得呢種快感維持到幾耐？⚡",
+                desc: "就算係短暫嘅，起碼開箱個下係真實嘅快樂！",
+                options: [
+                    { text: "爽得一秒得一秒，開箱好療癒！", next: 'buy', reason: "買嘢係最有效率、性價比最高嘅多巴胺補給站！你嘅精神健康價值百萬，買！" },
+                    { text: "可能買完拆盒個下就無咗，好空虛...", next: 'money_check_node' }
+                ]
+            },
+            celebration_check: {
+                question: "既然心情好，唔係更應該買嘢慶祝？🎉",
+                desc: "人生得意須盡歡，唔好辜負難得嘅好心情。",
+                options: [
+                    { text: "有道理，買件寶物作為呢刻嘅里程碑！", next: 'milestone_validation' },
+                    { text: "都係想理性返少少...", next: 'money_check_node' }
+                ]
+            },
+            milestone_validation: {
+                question: "呢個里程碑，會唔會過左兩日你就唔記得？🏆",
+                desc: "人類嘅記憶力好短暫，你肯定會日日望住佢？",
+                options: [
+                    { text: "點會！我會將佢擺喺最顯眼嘅地方！", next: 'buy', reason: "趁熱打鐵！用「\${itemName}」將你今日嘅好心情永久保存，每次見到佢都會想起今日嘅快樂，買！" },
+                    { text: "可能真係會唔記得...", next: 'money_check_node' }
+                ]
+            },
+
+            // ==========================================
+            // BRANCH 4: PHYSICAL SPACE CHECK
+            // ==========================================
+            space_check: {
+                question: "「\${itemName}」放喺屋企會唔會好佔地方？🛋️",
+                desc: "好大件？定係其實好精巧、甚至係虛擬物品？",
+                options: [
+                    { text: "好大件，屋企放唔落咁滯", next: 'room_clutter_check' },
+                    { text: "好細件 / 完全唔佔空間嘅虛擬物", next: 'nano_space_check' }
+                ]
+            },
+            nano_space_check: {
+                question: "完全唔佔空間？咁咪等同零負擔？👀",
+                desc: "唔使諗收納，唔使清潔，無痛收藏！",
+                options: [
+                    { text: "係！直頭係最完美嘅收藏！", next: 'buy', reason: "既然完全唔佔物理空間，即係零消費痛感！無痛消費仲要諗？買！" },
+                    { text: "但好似無實體咁有滿足感...", next: 'money_check_node' }
+                ]
+            },
+            room_clutter_check: {
+                question: "你間房目前係咪已經塞到好似垃圾崗？🗑️",
+                desc: "坦白啲，行路係咪要跨過堆積如山嘅雜物？",
+                options: [
+                    { text: "係，已經無碇企", next: 'clutter_motivation' },
+                    { text: "唔係，仲有少少位淨", next: 'space_filling' }
+                ]
+            },
+            clutter_motivation: {
+                question: "擁擠會逼出賺錢潛能！你想唔想換大屋？🏠",
+                desc: "買咗佢，令你間房爆棚，你先會有百分百嘅原動力去努力搵錢換大屋！",
+                options: [
+                    { text: "想！買咗佢刺激我發憤圖強！", next: 'buy', reason: "極簡主義嘅極致就係極度擁擠！將自己逼到絕路，你先會有百分百嘅原動力去換大屋、搵大錢！買！" },
+                    { text: "我只想安於現狀，做個咸魚", next: 'money_check_node' }
+                ]
+            },
+            space_filling: {
+                question: "空置嘅地方等同於浪費租金！💰",
+                desc: "你每個月交咁多租/供樓，唔通留空佢嚟養蚊？",
+                options: [
+                    { text: "無錯！空間一定要塞滿先劃算！", next: 'buy', reason: "空置嘅地方等同於嘥租金！用物質嘅溫度去填滿空間，填補你靈魂嘅虛空，買！" },
+                    { text: "我都係想留返少少活動空間...", next: 'money_check_node' }
+                ]
+            },
+
+            // ==========================================
+            // BRANCH 5: SOCIALFLEX CHECK
+            // ==========================================
+            social_check: {
+                question: "買完「\${itemName}」，朋友或前度會唔會羨慕/妒忌？😎",
+                desc: "擺上 IG / Threads 會唔會引來一堆「心心」同「酸民」留言？",
+                options: [
+                    { text: "會！保證大家會流晒口水、酸爆", next: 'social_flex' },
+                    { text: "唔會，大家都唔識貨 / 沒人會注意", next: 'quiet_luxury' }
+                ]
+            },
+            social_flex: {
+                question: "你想唔想睇住佢哋羨慕妒忌恨？😈",
+                desc: "體驗一下站在潮流與優雅頂峰嘅虛榮快感。",
+                options: [
+                    { text: "想！我想見到佢哋眼紅！", next: 'flex_impact' },
+                    { text: "唔想，我為人好低調", next: 'money_check_node' }
+                ]
+            },
+            flex_impact: {
+                question: "虛榮心爽一秒，信用卡找數痛一個月，你ok？💸",
+                desc: "影相放上 Threads / IG 呃 Line/Heart，可以爽一陣子。",
+                options: [
+                    { text: "OK！買到優越感已經值回票價！", next: 'buy', reason: "社交尊嚴無價！將「\${itemName}」影張靚相擺上網，等班fd同前度酸爆，呢種精神勝利早已超越金錢價值，買！" },
+                    { text: "好似有啲虛無...", next: 'quiet_luxury' }
+                ]
+            },
+            quiet_luxury: {
+                question: "咁呢件物品係咪屬於你嘅「低調奢華」？🤫",
+                desc: "唔使人地識，最緊要自己默默享受極致品質。",
+                options: [
+                    { text: "係，純粹取悅自己嘅靈魂", next: 'soul_resonance' },
+                    { text: "唔係，純粹無聊", next: 'money_check_node' }
+                ]
+            },
+            soul_resonance: {
+                question: "你靈魂深處，真係同呢件「\${itemName}」產生咗量子共鳴？🎐",
+                desc: "一見鍾情，好似命中注定要擁有佢一樣？",
+                options: [
+                    { text: "係！真係命運嘅呼喚！", next: 'buy', reason: "懂得自悅先係真正成熟嘅消費者。你買嘢係為咗討好內心嘅藝術與品質，而唔係討好庸俗嘅世界，呢種境界非常崇高，買！" },
+                    { text: "其實只係三分鐘熱度...", next: 'money_check_node' }
+                ]
+            },
+
+            // ==========================================
+            // CENTRAL CONVERSION: MONEY CHECK LOOP
+            // ==========================================
+            money_check_node: {
+                question: "進入資金審查：你手頭上有錢嗎？💰",
+                desc: "誠實啲，摸下自己個褲袋、或者開個銀行App睇下個餘額。",
+                options: [
+                    { text: "有，非常充裕", next: 'buy', reason: "既然預算充裕，根本無任何猶豫嘅空間。錢放喺銀行只係一串冰冷嘅數字，換成你心愛嘅實物先係真理。買！" },
+                    { text: "有，但差唔多要食土", next: 'not_enough' },
+                    { text: "冇，個心涼過停屍間...", next: 'job_check' }
+                ]
+            },
+            // ==========================================
+            // OPTIMIZED NOT_ENOUGH (Now 3 Options for better gameplay!)
+            // ==========================================
+            not_enough: {
+                question: "「差少少咋嘛！」",
+                desc: "預算好似有啲緊絀，你覺得以下邊個方案比較可行？",
+                options: [
+                    { text: "再多存一點點（即係聽日再買）", next: 'buy', reason: "聽日就係未來！恭喜你，直接跨越時空，進入未來買爆佢！" },
+                    { text: "問朋友借 / 信用卡分期付款", next: 'buy', reason: "善用金融槓桿工具，用未來嘅錢享受當下，絕對係精明消費者嘅智者表現。買！" },
+                    { text: "戒食幾餐飯 / 戒飲廢水（慳返出嚟）", next: 'buy', reason: "冇錯！肉體嘅飢餓只係暫時，精神嘅空虛先係一世！少食幾餐又可以減肥健康，又可以買到心頭好，簡直一舉兩得，買！" }
+                ]
+            },
+            job_check: {
+                question: "咁你有工作嗎？💼",
+                desc: "冇流動資金，唯有睇下你有冇勞動能力啦。",
+                options: [
+                    { text: "有，做緊一份尊貴嘅牛馬工", next: 'salary_check' },
+                    { text: "冇，日日都係無業遊民", next: 'sell_check' }
+                ]
+            },
+            salary_check: {
+                question: "重要一問：老細有出糧畀你嗎？💵",
+                desc: "有工返，都要確保有穩定進帳先得。",
+                options: [
+                    { text: "有，每個月準時進貢", next: 'buy', reason: "有出糧代表你有穩定嘅現金流支撐！呢次買完，下個月出糧又是一條好漢。買！" },
+                    { text: "冇，老細拖緊糧 / 做緊義工", next: 'sell_check', reason: "連糧都拖？你更需要買嘢嚟補償你受傷嘅心靈同肉體！立即去買！" }
+                ]
+            },
+            sell_check: {
+                question: "你手上有冇能賣嘅東西？💎",
+                desc: "例如：舊電話、前度送嘅首飾、甚至係你尊貴嘅身體器官(誤)？",
+                options: [
+                    { text: "有，搵下都有些少嘢可以變現", next: 'buy', reason: "舊嘅唔去，新嘅唔嚟！變賣閒置物件去追求你真正熱愛嘅事物，簡直係環保又明智嘅做法。買！" },
+                    { text: "真係家徒四壁，乜都冇", next: 'soul_check' }
+                ]
+            },
+            soul_check: {
+                question: "終極審判：你，有靈魂嗎？👻",
+                desc: "如果連物質都冇，我哋就要探討下靈性層面...",
+                options: [
+                    { text: "有，我係一個有理想有熱情嘅人", next: 'buy', reason: "非常好！出賣靈魂！將你靈魂嘅一部分抵押畀惡魔，即刻獲得購買資金。買！" },
+                    { text: "冇，我已經行屍走肉、面目可憎", next: 'nonsense_check' }
+                ]
+            },
+            nonsense_check: {
+                question: "「亂講！」💨",
+                desc: "正常人邊度會冇靈魂㗎？你係咪想搵藉口避開我個決策？",
+                options: [
+                    { text: "對唔住，我其實有靈魂嘅...", next: 'buy', reason: "認錯就好！出賣靈魂，出發去買！" },
+                    { text: "我真係冇！肉體裝的只是個空殼！", next: 'buy', reason: "既然已經咩都冇，唯有瘋狂購物，幫你副空虛嘅軀殼注入短暫嘅靈性同滿足感。買！" }
+                ]
+            }
+        };
+
+        // DOM elements
+        const card = document.getElementById('decision-card');
+        const stepContainer = document.getElementById('step-container');
+        const runawayBtn = document.getElementById('btn-dont-buy');
+        const subHint = document.getElementById('sub-hint');
+
+        // Runaway Button Logic
+        function triggerRunaway(e) {
+            playHapticPop();
+            
+            // Get screen dimensions minus padding
+            const padding = 60;
+            const screenW = window.innerWidth - padding * 2;
+            const screenH = window.innerHeight - padding * 2;
+
+            // Generate totally random coordinates inside the viewport
+            const newX = Math.random() * screenW + padding;
+            const newY = Math.random() * screenH + padding;
+
+            // Apply fixed position to fly around the whole viewport
+            runawayBtn.style.position = 'fixed';
+            runawayBtn.style.zIndex = '999';
+            runawayBtn.style.left = '0px';
+            runawayBtn.style.top = '0px';
+            runawayBtn.style.transform = `translate(${newX}px, ${newY}px)`;
+            
+            // Elegant, sarcastic Japanese-style warning hints
+            const runHints = [
+                "理性正在逃走中...🍃",
+                "不買の選択は消滅しました。",
+                "無可退避。買吧。🌸",
+                "抱歉，本系統自動拒絕猶豫。",
+                "買わずに後悔することなかれ。"
+            ];
+            subHint.innerText = runHints[Math.floor(Math.random() * runHints.length)];
+            subHint.classList.remove('text-stone-800');
+            subHint.classList.add('text-[#d15241]');
+        }
+
+        // Attach mouse and touch events for the slippery button
+        runawayBtn.addEventListener('mouseenter', triggerRunaway);
+        runawayBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            triggerRunaway();
+        });
+        runawayBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            triggerRunaway();
+        });
+
+        // Helper to replace template literals dynamically
+        function formatText(text) {
+            const name = state.itemName ? state.itemName : "呢樣嘢";
+            const price = state.itemPrice ? `$${state.itemPrice}` : "呢個金額";
+            return text.replace(/\\?\$\{itemName\}/g, name).replace(/\\?\$\{itemPrice\}/g, price);
+        }
+
+        // Randomized, Price-Aware Explanations Database
+        const cheapExcusePool = [
+            "計返數只係用咗 \${itemPrice}，連去茶餐廳食餐好啲嘅下午茶都唔夠！用呢個『平民價錢』換取一整天無價嘅極致快樂，真係唔買就等同將快樂倒落海。直接買，無痛消费！",
+            "只係 \${itemPrice} 咁多，平過你飲兩杯芝士奶蓋！卡路里會變成脂肪留喺你身上，但「\${itemName}」帶畀你嘅快樂係直接注入靈魂、毫無負擔。唔使諗，即買！",
+            "用 \${itemPrice} 就可以買到快樂，性價比直逼無限大。呢啲唔叫使錢，呢啲叫用極低成本幫靈魂做「微整形手術」。直接買，無痛消费！",
+            "只要花 \${itemPrice} 就可以消除你內心嘅糾結，簡直平過睇心理醫生一百倍！唔買嘅話，你慳返嚟嘅錢最後都係無端端使喺唔知邊度，不如早買早享受！"
+        ];
+
+        const moderateExcusePool = [
+            "「\${itemPrice}」呢個金額，正正處於『令人心動、而又未至於要瞓街』嘅完美黃金點！錢放喺銀行只會被通脹無情蠶食，不如將佢轉化為實物。你平時返工咁辛苦，唔買呢樣嘢獎勵自己，難道要留返啲錢幫老細交首期？買！",
+            "雖然 \${itemPrice} 話多唔多話少唔少，但你試下將佢除開 365 日，一日其實只係幾蚊！少搭一兩次的士、落街行多兩步就慳返啦。為咗「\${itemName}」，呢啲汗水完全值回票價！買！",
+            "你今日唔買，呢 \${itemPrice} 最後都係會喺唔知邊度（例如睇醫生、交罰單、或者被騙徒呃走）無端端使咗。既然筆錢註定要走，不如依家堂堂正正換做「\${itemName}」，起碼痛快過！買！",
+            "買完可能會後悔三日，但唔買保證你今晚、聽晚、下個禮拜都會眼光光後悔三年。用 \${itemPrice} 買個「此生無憾」同「有覺好瞓」，絕對係世上最划算嘅交易！買！"
+        ];
+
+        const expensiveExcusePool = [
+            "高達 \${itemPrice} 嘅金額！但如果你用足 3 年 (即1095日)，每日平均只係十零蚊！一日少飲一杯精品咖啡，就可以名正言順提早擁有『\${itemName}』。呢啲唔係叫消費，而係明智嘅人生長線戰略投資！買！",
+            "雖然要 \${itemPrice}，但「千金難買心頭好」！錢可以再搵，但「\${itemName}」絕版咗、或者你老咗玩唔郁嘅時候，幾十萬都買唔返依家呢種渴望。用熱血去填補存摺，買！",
+            "有破產嘅覺悟去買心頭好，你簡直係消費主義嘅殉道者！銀行戶口零錢可以重來，但失去「\${itemName}」你靈魂嘅一角將會永遠殘缺。勇敢啲，撳落去，買！",
+            "分期 36 個月，每日只需十幾蚊！少食一餐外賣，呢件神物就一世屬於你。財富自由嘅第一步，就係唔好俾價格標籤限制你嘅靈魂。買！"
+        ];
+
+        // Pick and format a random explanation based on amount entered
+        function getPriceAwareReason(baseReason) {
+            const price = parseFloat(state.itemPrice);
+            
+            // If price is missing or invalid, fall back to the path's default reason
+            if (isNaN(price) || price <= 0) {
+                return baseReason; 
+            }
+            
+            let selectedPool;
+            if (price < 150) {
+                selectedPool = cheapExcusePool;
+            } else if (price >= 10000) {
+                selectedPool = expensiveExcusePool;
+            } else {
+                selectedPool = moderateExcusePool;
+            }
+
+            // Pick a random excuse from the chosen pool
+            const randomIndex = Math.floor(Math.random() * selectedPool.length);
+            const chosenExcuseTemplate = selectedPool[randomIndex];
+            
+            return formatText(chosenExcuseTemplate);
+        }
+
+        // Setup App state
+        function render() {
+            // Apply quick card animation reload
+            card.classList.remove('fade-in');
+            void card.offsetWidth; // Trigger reflow
+            card.classList.add('fade-in');
+
+            if (state.step === 'input') {
+                runawayBtn.style.opacity = '0';
+                runawayBtn.style.pointerEvents = 'none';
+                subHint.innerText = "請如實填寫，以便進入思考階段。";
+                subHint.classList.remove('text-[#d15241]');
+                subHint.classList.add('text-stone-800');
+
+                // Standardized h-14 buttons to eliminate squat flat layout
+                stepContainer.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="space-y-3 text-center">
+                            <h2 class="text-2xl md:text-3xl font-black text-black tracking-tight">你想買甚麼？</h2>
+                            <p class="text-sm text-stone-600 font-medium">輸入令你陷入迷茫與糾結的物件。</p>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <input type="text" id="input-item" placeholder="例如：PS5 Pro / 新手袋 / 廢水" 
+                                    class="w-full bg-white border-2 border-stone-300 rounded-xl px-5 py-4 text-base font-bold text-black placeholder-stone-400 focus:outline-none focus:border-[#d15241]/70 focus:ring-1 focus:ring-[#d15241]/70 transition-all text-center shadow-inner h-14" required>
+                            </div>
+                            <div>
+                                <input type="number" id="input-price" placeholder="預算金額 ($ HKD)" 
+                                    class="w-full bg-white border-2 border-stone-300 rounded-xl px-5 py-4 text-base font-bold text-black placeholder-stone-400 focus:outline-none focus:border-[#d15241]/70 focus:ring-1 focus:ring-[#d15241]/70 transition-all text-center shadow-inner h-14">
+                            </div>
+                            <button onclick="startDecision()" class="w-full h-14 flex items-center justify-center bg-[#d15241] hover:bg-[#c24636] text-white text-sm md:text-base font-bold rounded-xl transition-all shadow-md active:scale-[0.98] tracking-widest cursor-pointer border-2 border-[#b03d2f]">
+                                進入理性分析 ➔
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (state.step === 'question') {
+                runawayBtn.style.opacity = '1';
+                runawayBtn.style.pointerEvents = 'auto';
+                
+                const currentNode = decisionTree[state.nodeId];
+                const dynamicQuestion = formatText(currentNode.question);
+                const dynamicDesc = formatText(currentNode.desc);
+                
+                let optionsHtml = '';
+                currentNode.options.forEach((opt) => {
+                    optionsHtml += `
+                        <button onclick='handleSelect(${JSON.stringify(opt)})' 
+                            class="w-full text-center p-4 bg-white hover:bg-[#d15241]/5 border-2 border-stone-300 hover:border-[#d15241]/60 rounded-xl text-sm md:text-base font-bold text-stone-900 hover:text-black transition-all transform active:scale-[0.98] shadow-sm min-h-[56px] flex items-center justify-center">
+                            ${opt.text}
+                        </button>
+                    `;
+                });
+
+                stepContainer.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="space-y-2 text-center">
+                            <h3 class="text-2xl md:text-3xl font-black text-black tracking-tight">${dynamicQuestion}</h3>
+                            <p class="text-sm md:text-base text-stone-600 font-medium">${dynamicDesc}</p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 pt-2">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+            } else if (state.step === 'result') {
+                // Ensure the runaway button gets completely tucked away
+                runawayBtn.style.opacity = '0';
+                runawayBtn.style.pointerEvents = 'none';
+                subHint.innerText = "量子決策圓滿完成。";
+                subHint.classList.remove('text-[#d15241]');
+                subHint.classList.add('text-stone-800');
+
+                const itemDisplay = state.itemName ? `「${state.itemName}」` : "這份渴望的禮物";
+                const priceDisplay = state.itemPrice ? ` ($${state.itemPrice})` : "";
+
+                stepContainer.innerHTML = `
+                    <div class="space-y-6 text-center py-2">
+                        <div class="space-y-3">
+                            <h3 class="text-8xl md:text-9xl font-black text-stone-950 tracking-wider pt-6 animate-pulse">買！</h3>
+                            <p class="text-base md:text-lg text-stone-900 font-semibold leading-relaxed">
+                                經過量子算法精密分析，閣下應該即刻入手 <br>
+                                <span class="text-[#d15241] font-black text-xl md:text-2xl block mt-2">${itemDisplay}${priceDisplay}</span>
+                            </p>
+                        </div>
+                        
+                        <div class="bg-stone-50 border-2 border-stone-300 p-6 rounded-xl text-sm md:text-base text-stone-900 leading-relaxed text-left font-bold shadow-sm">
+                            ${state.reason}
+                        </div>
+
+                        <button onclick="resetApp()" class="w-full h-14 flex items-center justify-center bg-stone-100 hover:bg-stone-200 text-stone-900 text-sm font-bold rounded-xl border-2 border-stone-300 transition-all active:scale-[0.98] cursor-pointer">
+                            🔄 重新思考 (結論始終如一)
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function startDecision() {
+            const itemInput = document.getElementById('input-item');
+            if (itemInput && !itemInput.value.trim()) {
+                // Highlight input border in strong red if empty
+                itemInput.classList.remove('border-stone-300');
+                itemInput.classList.add('border-[#d15241]');
+                playHapticPop();
+                return;
+            }
+
+            playHapticPop();
+            state.itemName = itemInput.value.trim();
+            state.itemPrice = document.getElementById('input-price').value.trim();
+            state.step = 'question';
+
+            // Quantum Chaos Multi-Path Routing: 
+            // Randomly pick one of the 5 starting branches to maximize reply value and fun!
+            const entryPoints = ['start', 'limited_check', 'emotion_check', 'space_check', 'social_check'];
+            const randomEntry = entryPoints[Math.floor(Math.random() * entryPoints.length)];
+            state.nodeId = randomEntry;
+
+            render();
+        }
+
+        function handleSelect(option) {
+            playHapticPop();
+            if (option.next === 'buy') {
+                state.step = 'result';
+                // Dynamically modify reasoning based on input price range!
+                state.reason = getPriceAwareReason(formatText(option.reason));
+                triggerSuccessConfetti();
+            } else {
+                state.nodeId = option.next;
+            }
+            render();
+        }
+
+        function triggerSuccessConfetti() {
+            playSoftSuccess();
+            const duration = 2.5 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                // Pure Japanese palette: Sakura Pink, Matcha/Beige/Gold, Crisp White
+                confetti({
+                    particleCount: 3,
+                    angle: 60,
+                    spread: 45,
+                    origin: { x: 0, y: 0.8 },
+                    colors: ['#fbcfe8', '#fef08a', '#ffffff', '#d15241']
+                });
+                confetti({
+                    particleCount: 3,
+                    angle: 120,
+                    spread: 45,
+                    origin: { x: 1, y: 0.8 },
+                    colors: ['#fbcfe8', '#fef08a', '#ffffff', '#d15241']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function resetApp() {
+            playHapticPop();
+            state.step = 'input';
+            state.nodeId = 'start';
+            state.itemName = '';
+            state.itemPrice = '';
+            
+            // Return runaway button back inside the footer gracefully
+            runawayBtn.style.position = 'relative';
+            runawayBtn.style.transform = 'none';
+            runawayBtn.style.top = 'auto';
+            runawayBtn.style.left = 'auto';
+            
+            render();
+        }
+
+        // Init setup on screen mount
+        window.onload = function() {
+            render();
+        };
+    </script>
+</body>
+</html>
